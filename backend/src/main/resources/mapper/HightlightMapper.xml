@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wn.mapper.HighlightMapper">
+
+    <resultMap id="BaseResultMap" type="com.wn.entity.Highlight">
+        <id column="id" property="id"/>
+        <result column="title" property="title"/>
+        <result column="description" property="description"/>
+        <result column="date" property="date"/>
+        <result column="sort_order" property="sortOrder"/>
+        <result column="status" property="status"/>
+        <result column="created_time" property="createdTime"/>
+    </resultMap>
+
+    <!-- 前台使用：只显示启用的 -->
+    <select id="findAll" resultMap="BaseResultMap">
+        SELECT * FROM `highlight`
+        WHERE status = 1
+        ORDER BY sort_order ASC, id DESC
+    </select>
+
+    <!-- 后台管理：显示所有 -->
+    <select id="findAllAdmin" resultMap="BaseResultMap">
+        SELECT * FROM `highlight`
+        ORDER BY sort_order ASC, id DESC
+    </select>
+
+    <select id="findById" resultMap="BaseResultMap">
+        SELECT * FROM `highlight` WHERE id = #{id}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `highlight` (title, description, date, sort_order, status)
+        VALUES (#{title}, #{description}, #{date}, #{sortOrder}, #{status})
+    </insert>
+
+    <update id="update">
+        UPDATE `highlight`
+        SET title = #{title},
+            description = #{description},
+            date = #{date},
+            sort_order = #{sortOrder},
+            status = #{status}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM `highlight` WHERE id = #{id}
+    </delete>
+
+</mapper>

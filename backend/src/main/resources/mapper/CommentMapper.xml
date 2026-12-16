@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wn.mapper.CommentMapper">
+
+    <resultMap id="commentMap" type="com.wn.entity.Comment">
+        <id column="id" property="id"/>
+        <result column="content" property="content"/>
+        <result column="user_id" property="userId"/>
+        <result column="post_id" property="postId"/>
+        <result column="created_time" property="createdTime"/>
+        <result column="user_name" property="userName"/>
+        <result column="user_avatar" property="userAvatar"/>
+    </resultMap>
+
+    <select id="findById" resultMap="commentMap">
+        SELECT * FROM comment WHERE id = #{id}
+    </select>
+
+    <select id="findByPostId" resultMap="commentMap">
+        SELECT c.*, u.username as user_name, u.avatar as user_avatar
+        FROM comment c
+                 LEFT JOIN user u ON c.user_id = u.id
+        WHERE c.post_id = #{postId}
+        ORDER BY c.created_time DESC
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO comment(content, user_id, post_id, created_time)
+        VALUES(#{content}, #{userId}, #{postId}, NOW())
+    </insert>
+
+    <delete id="deleteById">
+        DELETE FROM comment WHERE id = #{id}
+    </delete>
+
+</mapper>

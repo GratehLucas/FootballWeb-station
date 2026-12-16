@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wn.mapper.DailyCheckinMapper">
+
+    <resultMap id="checkinMap" type="com.wn.entity.DailyCheckin">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="checkin_date" property="checkinDate"/>
+        <result column="created_time" property="createdTime"/>
+    </resultMap>
+
+    <select id="findTodayByUserId" resultMap="checkinMap">
+        SELECT * FROM daily_checkin
+        WHERE user_id = #{userId} AND checkin_date = CURDATE()
+    </select>
+
+    <insert id="insert">
+        INSERT INTO daily_checkin(user_id, checkin_date, created_time)
+        VALUES(#{userId}, CURDATE(), NOW())
+    </insert>
+
+</mapper>

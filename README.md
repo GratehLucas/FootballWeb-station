@@ -1,39 +1,22 @@
-# FootballWebstation
+# Football Webstation
 
-#### 介绍
-{**以下是 Gitee 平台说明，您可以替换此简介**
-Gitee 是 OSCHINA 推出的基于 Git 的代码托管平台（同时支持 SVN）。专为开发者提供稳定、高效、安全的云端软件开发协作平台
-无论是个人、团队、或是企业，都能够用 Gitee 实现代码托管、项目管理、协作开发。企业项目请看 [https://gitee.com/enterprises](https://gitee.com/enterprises)}
+足球社区平台，包含 Vue 3 前端与 Spring Boot 后端。
 
-#### 软件架构
-软件架构说明
+## 项目结构
 
+- `src/`、`public/`：Vue 3 + TypeScript + Vite 前端
+- `backend/`：Spring Boot 3、MyBatis 后端
 
-#### 安装教程
+## 本地运行
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+1. 安装 Node.js 22+ 与 pnpm，在仓库根目录执行 `pnpm install`、`pnpm dev`。
+2. 在 `backend/` 配置数据库、Redis 和运行所需环境变量，详见 [`backend/LOCAL_SETUP.md`](backend/LOCAL_SETUP.md)。
+3. 进入 `backend/` 执行 `mvn spring-boot:run`。
+4. Vite 代理默认访问 `http://192.168.120.130:8080`；本地后端地址不同可设置 `VITE_API_TARGET`。
 
-#### 使用说明
+## 构建与验证
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+- 前端：`pnpm build`
+- 后端：`mvn -DskipTests compile`
 
-#### 参与贡献
-
-1.  Fork 本仓库
-2.  新建 Feat_xxx 分支
-3.  提交代码
-4.  新建 Pull Request
-
-
-#### 特技
-
-1.  使用 Readme\_XXX.md 来支持不同的语言，例如 Readme\_en.md, Readme\_zh.md
-2.  Gitee 官方博客 [blog.gitee.com](https://blog.gitee.com)
-3.  你可以 [https://gitee.com/explore](https://gitee.com/explore) 这个地址来了解 Gitee 上的优秀开源项目
-4.  [GVP](https://gitee.com/gvp) 全称是 Gitee 最有价值开源项目，是综合评定出的优秀开源项目
-5.  Gitee 官方提供的使用手册 [https://gitee.com/help](https://gitee.com/help)
-6.  Gitee 封面人物是一档用来展示 Gitee 会员风采的栏目 [https://gitee.com/gitee-stars/](https://gitee.com/gitee-stars/)
+不要提交真实密钥、个人上传文件、`node_modules`、`dist` 或 `backend/target`。

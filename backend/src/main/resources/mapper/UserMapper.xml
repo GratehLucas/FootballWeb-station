@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+    <mapper namespace="com.wn.mapper.UserMapper">
+
+    <resultMap id="userMap" type="com.wn.entity.User">
+        <id column="id" property="id"/>
+        <result column="email" property="email"/>
+        <result column="password" property="password"/>
+        <result column="username" property="username"/>
+        <result column="avatar" property="avatar"/>
+        <result column="signature" property="signature"/>
+        <result column="tags" property="tags"/>
+        <result column="role" property="role"/>
+        <result column="points" property="points"/>
+        <result column="status" property="status"/>
+        <result column="created_time" property="createdTime"/>
+        <result column="updated_time" property="updatedTime"/>
+        <result column="favorite_team" property="favoriteTeam"/>
+    </resultMap>
+
+    <select id="findByEmail" resultMap="userMap">
+        SELECT * FROM user WHERE email = #{email}
+    </select>
+
+    <select id="findById" resultMap="userMap">
+        SELECT id, email, username, avatar, signature, tags, role, points, status,
+               favorite_team, created_time, updated_time
+        FROM `user` WHERE id = #{id}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO user(email, password, username, role, points, status, created_time)
+        VALUES(#{email}, #{password}, #{username}, #{role}, 0, 1, NOW())
+    </insert>
+
+    <update id="update">
+        UPDATE user SET username=#{username}, signature=#{signature},
+                        tags=#{tags}, avatar=#{avatar} WHERE id=#{id}
+    </update>
+
+    <update id="addPoints">
+        UPDATE user SET points = points + #{points} WHERE id = #{id}
+    </update>
+
+    <update id="deductPoints">
+        UPDATE user SET points = points - #{points}
+        WHERE id = #{id} AND points &gt;= #{points}
+    </update>
+
+    <update id="updatePassword">
+        UPDATE user SET password = #{password}, updated_time = NOW() WHERE id = #{id}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE user SET status = #{status}, updated_time = NOW() WHERE id = #{id}
+    </update>
+
+    <select id="findAll" resultMap="userMap">
+        SELECT * FROM user ORDER BY created_time DESC
+    </select>
+
+    <update id="updateFavoriteTeam">
+        UPDATE `user` SET favorite_team = #{favoriteTeam} WHERE id = #{id}
+    </update>
+
+</mapper>

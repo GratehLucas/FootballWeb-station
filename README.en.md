@@ -1,36 +1,17 @@
-# FootballWebstation
+# Football Webstation
 
-#### Description
-{**When you're done, you can delete the content in this README and update the file with details for others getting started with your repository**}
+A football community platform with a Vue 3 frontend and Spring Boot backend.
 
-#### Software Architecture
-Software architecture description
+## Structure
 
-#### Installation
+- `src/`, `public/`: Vue 3 + TypeScript + Vite frontend
+- `backend/`: Spring Boot 3 and MyBatis backend
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+## Run locally
 
-#### Instructions
+1. Install Node.js 22+ and pnpm. From the repository root run `pnpm install` and `pnpm dev`.
+2. Configure the database, Redis, and required environment variables in `backend/`; see [`backend/LOCAL_SETUP.md`](backend/LOCAL_SETUP.md).
+3. From `backend/`, run `mvn spring-boot:run`.
+4. The Vite proxy defaults to `http://192.168.120.130:8080`; set `VITE_API_TARGET` to override it.
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
-
-#### Contribution
-
-1.  Fork the repository
-2.  Create Feat_xxx branch
-3.  Commit your code
-4.  Create Pull Request
-
-
-#### Gitee Feature
-
-1.  You can use Readme\_XXX.md to support different languages, such as Readme\_en.md, Readme\_zh.md
-2.  Gitee blog [blog.gitee.com](https://blog.gitee.com)
-3.  Explore open source project [https://gitee.com/explore](https://gitee.com/explore)
-4.  The most valuable open source project [GVP](https://gitee.com/gvp)
-5.  The manual of Gitee [https://gitee.com/help](https://gitee.com/help)
-6.  The most popular members  [https://gitee.com/gitee-stars/](https://gitee.com/gitee-stars/)
+Never commit real secrets, user uploads, `node_modules`, `dist`, or `backend/target`.

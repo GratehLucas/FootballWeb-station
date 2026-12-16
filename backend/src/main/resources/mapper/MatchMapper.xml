@@ -1,0 +1,316 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wn.mapper.MatchMapper">
+
+    <resultMap id="matchMap" type="com.wn.entity.Match">
+        <id column="id" property="id"/>
+        <result column="league_type" property="leagueType"/>
+        <result column="league_name" property="leagueName"/>
+        <result column="match_date" property="matchDate"/>
+        <result column="week" property="week"/>
+        <result column="time_start" property="timeStart"/>
+        <result column="team1" property="team1"/>
+        <result column="team2" property="team2"/>
+        <result column="team1_logo" property="team1Logo"/>
+        <result column="team2_logo" property="team2Logo"/>
+        <result column="team1_score" property="team1Score"/>
+        <result column="team2_score" property="team2Score"/>
+        <result column="status" property="status"/>
+        <result column="status_text" property="statusText"/>
+        <result column="match_stage" property="matchStage"/>
+        <result column="last_sync_time" property="lastSyncTime"/>
+        <result column="api_id" property="apiId"/>
+    </resultMap>
+
+    <!-- ==================== 原有查询 ==================== -->
+
+    <select id="findById" resultMap="matchMap">
+        SELECT * FROM `match` WHERE id = #{id}
+    </select>
+
+    <select id="findByLeagueType" resultMap="matchMap">
+        SELECT * FROM `match` WHERE league_type = #{leagueType}
+        ORDER BY match_date DESC, time_start DESC
+    </select>
+
+    <select id="findUpcoming" resultMap="matchMap">
+        SELECT * FROM `match` WHERE match_date >= CURDATE()
+        ORDER BY match_date ASC, time_start ASC LIMIT 10
+    </select>
+
+    <select id="findByApiId" resultMap="matchMap">
+        SELECT * FROM `match` WHERE api_id = #{apiId}
+    </select>
+
+    <select id="findAll" resultMap="matchMap">
+        SELECT * FROM `match`
+    </select>
+
+    <select id="findByMatchDateAndTeams" resultMap="matchMap">
+        SELECT * FROM `match`
+        WHERE match_date = #{matchDate}
+          AND team1 = #{team1}
+          AND team2 = #{team2}
+        LIMIT 1
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `match`(league_type, league_name, match_date, week, time_start,
+                            team1, team2, team1_logo, team2_logo, team1_score, team2_score,
+                            status, status_text, match_stage, last_sync_time, api_id)
+        VALUES(#{leagueType}, #{leagueName}, #{matchDate}, #{week}, #{timeStart},
+               #{team1}, #{team2}, #{team1Logo}, #{team2Logo}, #{team1Score}, #{team2Score},
+               #{status}, #{statusText}, #{matchStage}, NOW(), #{apiId})
+    </insert>
+
+    <update id="update">
+        UPDATE `match` SET team1_score=#{team1Score}, team2_score=#{team2Score},
+                           status=#{status}, status_text=#{statusText}, last_sync_time=NOW()
+        WHERE id=#{id}
+    </update>
+
+    <!-- 获取所有球队列表 -->
+    <select id="findAllTeams" resultType="string">
+        SELECT DISTINCT team_name FROM (
+                                           SELECT team1 AS team_name FROM `match` WHERE team1 IS NOT NULL
+                                           UNION
+                                           SELECT team2 AS team_name FROM `match` WHERE team2 IS NOT NULL
+                                       ) AS all_teams
+        ORDER BY team_name
+    </select>
+
+    <!-- 获取球队历史统计 -->
+    <select id="getTeamStats" resultType="com.wn.entity.TeamStats">
+        SELECT
+            team_name AS teamName,
+            SUM(matches) AS totalMatches,
+            SUM(wins) AS wins,
+            SUM(draws) AS draws,
+            SUM(losses) AS losses,
+            ROUND(SUM(wins) * 100.0 / NULLIF(SUM(matches), 0), 2) AS winRate,
+            SUM(goals_for) AS goalsScored,
+            SUM(goals_against) AS goalsConceded,
+            SUM(goals_for) - SUM(goals_against) AS goalDifference
+        FROM (
+                 SELECT
+                     team1 AS team_name,
+                     COUNT(*) AS matches,
+                     SUM(CASE WHEN status = 2 AND CAST(team1_score AS SIGNED) > CAST(team2_score AS SIGNED) THEN 1 ELSE 0 END) AS wins,
+                     SUM(CASE WHEN status = 2 AND CAST(team1_score AS SIGNED) = CAST(team2_score AS SIGNED) THEN 1 ELSE 0 END) AS draws,
+                     SUM(CASE WHEN status = 2 AND CAST(team1_score AS SIGNED) &lt; CAST(team2_score AS SIGNED) THEN 1 ELSE 0 END) AS losses,
+                     SUM(CAST(team1_score AS SIGNED)) AS goals_for,
+                     SUM(CAST(team2_score AS SIGNED)) AS goals_against
+                 FROM `match`
+                 WHERE status = 2 AND team1_score IS NOT NULL
+                 GROUP BY team1
+
+                 UNION ALL
+
+                 SELECT
+                     team2 AS team_name,
+                     COUNT(*) AS matches,
+                     SUM(CASE WHEN status = 2 AND CAST(team2_score AS SIGNED) > CAST(team1_score AS SIGNED) THEN 1 ELSE 0 END) AS wins,
+                     SUM(CASE WHEN status = 2 AND CAST(team2_score AS SIGNED) = CAST(team1_score AS SIGNED) THEN 1 ELSE 0 END) AS draws,
+                     SUM(CASE WHEN status = 2 AND CAST(team2_score AS SIGNED) &lt; CAST(team1_score AS SIGNED) THEN 1 ELSE 0 END) AS losses,
+                     SUM(CAST(team2_score AS SIGNED)) AS goals_for,
+                     SUM(CAST(team1_score AS SIGNED)) AS goals_against
+                 FROM `match`
+                 WHERE status = 2 AND team2_score IS NOT NULL
+                 GROUP BY team2
+             ) AS team_stats
+        WHERE team_name = #{teamName}
+        GROUP BY team_name
+    </select>
+
+    <!-- 获取两队历史交锋记录 -->
+    <select id="getHeadToHead" resultType="java.util.HashMap">
+        SELECT
+            COUNT(*) AS total_meetings,
+            SUM(CASE
+                    WHEN (team1 = #{team1} AND CAST(team1_score AS SIGNED) > CAST(team2_score AS SIGNED))
+                        OR (team2 = #{team1} AND CAST(team2_score AS SIGNED) > CAST(team1_score AS SIGNED))
+                        THEN 1 ELSE 0
+                END) AS team1_wins,
+            SUM(CASE
+                    WHEN (team1 = #{team2} AND CAST(team1_score AS SIGNED) > CAST(team2_score AS SIGNED))
+                        OR (team2 = #{team2} AND CAST(team2_score AS SIGNED) > CAST(team1_score AS SIGNED))
+                        THEN 1 ELSE 0
+                END) AS team2_wins,
+            SUM(CASE WHEN CAST(team1_score AS SIGNED) = CAST(team2_score AS SIGNED) THEN 1 ELSE 0 END) AS draws
+        FROM `match`
+        WHERE status = 2
+          AND ((team1 = #{team1} AND team2 = #{team2}) OR (team1 = #{team2} AND team2 = #{team1}))
+    </select>
+
+    <!-- 获取联赛平均进球数 -->
+    <select id="getLeagueAvgGoals" resultType="java.lang.Double">
+        SELECT AVG(goals) FROM (
+                                   SELECT CAST(team1_score AS SIGNED) AS goals FROM `match` WHERE status = 2 AND team1_score IS NOT NULL
+                                   UNION ALL
+                                   SELECT CAST(team2_score AS SIGNED) AS goals FROM `match` WHERE status = 2 AND team2_score IS NOT NULL
+                               ) AS all_goals
+    </select>
+
+    <!-- 获取积分榜 -->
+    <select id="getStandings" resultType="java.util.HashMap">
+        SELECT
+            team_name,
+            matches_played,
+            wins,
+            draws,
+            losses,
+            goals_for,
+            goals_against,
+            goal_difference,
+            points
+        FROM (
+                 SELECT
+                     team_name,
+                     SUM(matches) AS matches_played,
+                     SUM(wins) AS wins,
+                     SUM(draws) AS draws,
+                     SUM(losses) AS losses,
+                     SUM(goals_for) AS goals_for,
+                     SUM(goals_against) AS goals_against,
+                     SUM(goals_for) - SUM(goals_against) AS goal_difference,
+                     SUM(wins) * 3 + SUM(draws) * 1 AS points
+                 FROM (
+                          SELECT
+                              team1 AS team_name,
+                              COUNT(*) AS matches,
+                              SUM(CASE WHEN status = 2 AND CAST(team1_score AS SIGNED) > CAST(team2_score AS SIGNED) THEN 1 ELSE 0 END) AS wins,
+                              SUM(CASE WHEN status = 2 AND CAST(team1_score AS SIGNED) = CAST(team2_score AS SIGNED) THEN 1 ELSE 0 END) AS draws,
+                              SUM(CASE WHEN status = 2 AND CAST(team1_score AS SIGNED) &lt; CAST(team2_score AS SIGNED) THEN 1 ELSE 0 END) AS losses,
+                              SUM(CAST(team1_score AS SIGNED)) AS goals_for,
+                              SUM(CAST(team2_score AS SIGNED)) AS goals_against
+                          FROM `match`
+                          WHERE status = 2
+                          GROUP BY team1
+
+                          UNION ALL
+
+                          SELECT
+                              team2 AS team_name,
+                              COUNT(*) AS matches,
+                              SUM(CASE WHEN status = 2 AND CAST(team2_score AS SIGNED) > CAST(team1_score AS SIGNED) THEN 1 ELSE 0 END) AS wins,
+                              SUM(CASE WHEN status = 2 AND CAST(team2_score AS SIGNED) = CAST(team1_score AS SIGNED) THEN 1 ELSE 0 END) AS draws,
+                              SUM(CASE WHEN status = 2 AND CAST(team2_score AS SIGNED) &lt; CAST(team1_score AS SIGNED) THEN 1 ELSE 0 END) AS losses,
+                              SUM(CAST(team2_score AS SIGNED)) AS goals_for,
+                              SUM(CAST(team1_score AS SIGNED)) AS goals_against
+                          FROM `match`
+                          WHERE status = 2
+                          GROUP BY team2
+                      ) AS team_stats
+                 GROUP BY team_name
+             ) AS standings
+        ORDER BY points DESC, goal_difference DESC
+    </select>
+
+    <!-- ==================== 新增方法（用于比赛预测重构） ==================== -->
+
+    <!-- 获取所有联赛列表 -->
+    <select id="findAllLeagues" resultType="string">
+        SELECT DISTINCT league_name
+        FROM `match`
+        WHERE league_name IS NOT NULL AND league_name != ''
+        ORDER BY league_name
+    </select>
+
+    <!-- 按联赛获取球队列表 -->
+    <select id="findTeamsByLeague" resultType="string">
+        SELECT DISTINCT team_name FROM (
+                                           SELECT team1 AS team_name FROM `match` WHERE league_name = #{league}
+                                           UNION
+                                           SELECT team2 AS team_name FROM `match` WHERE league_name = #{league}
+                                       ) AS teams
+        WHERE team_name IS NOT NULL
+        ORDER BY team_name
+    </select>
+
+    <!-- 获取球队所属联赛 -->
+    <select id="findLeagueByTeam" resultType="string">
+        SELECT league_name
+        FROM `match`
+        WHERE team1 = #{teamName} OR team2 = #{teamName}
+        LIMIT 1
+    </select>
+
+    <!-- 获取联赛近期比赛（最近N场） -->
+    <select id="findRecentMatchesByLeague" resultMap="matchMap">
+        SELECT * FROM `match`
+        WHERE league_name = #{league}
+        ORDER BY match_date DESC, time_start DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 获取球队近期状态（最近N场比赛结果） -->
+    <select id="getTeamRecentForm" resultType="java.util.HashMap">
+        SELECT
+            match_date,
+            team1,
+            team2,
+            team1_score,
+            team2_score,
+            status,
+            CASE
+                WHEN team1 = #{teamName} AND status = 2 AND CAST(team1_score AS SIGNED) > CAST(team2_score AS SIGNED) THEN 'W'
+                WHEN team1 = #{teamName} AND status = 2 AND CAST(team1_score AS SIGNED) = CAST(team2_score AS SIGNED) THEN 'D'
+                WHEN team1 = #{teamName} AND status = 2 AND CAST(team1_score AS SIGNED) &lt; CAST(team2_score AS SIGNED) THEN 'L'
+                WHEN team2 = #{teamName} AND status = 2 AND CAST(team2_score AS SIGNED) > CAST(team1_score AS SIGNED) THEN 'W'
+                WHEN team2 = #{teamName} AND status = 2 AND CAST(team2_score AS SIGNED) = CAST(team1_score AS SIGNED) THEN 'D'
+                WHEN team2 = #{teamName} AND status = 2 AND CAST(team2_score AS SIGNED) &lt; CAST(team1_score AS SIGNED) THEN 'L'
+                ELSE NULL
+                END AS result,
+            CASE
+                WHEN team1 = #{teamName} AND status = 2 THEN CAST(team1_score AS SIGNED) - CAST(team2_score AS SIGNED)
+                WHEN team2 = #{teamName} AND status = 2 THEN CAST(team2_score AS SIGNED) - CAST(team1_score AS SIGNED)
+                ELSE NULL
+                END AS goal_diff,
+            CASE
+                WHEN team1 = #{teamName} THEN team2
+                WHEN team2 = #{teamName} THEN team1
+                ELSE NULL
+                END AS opponent,
+            -- 添加球队进球数
+            CASE
+                WHEN team1 = #{teamName} AND status = 2 THEN CAST(team1_score AS SIGNED)
+                WHEN team2 = #{teamName} AND status = 2 THEN CAST(team2_score AS SIGNED)
+                ELSE 0
+                END AS goals_for,
+            -- 添加球队失球数
+            CASE
+                WHEN team1 = #{teamName} AND status = 2 THEN CAST(team2_score AS SIGNED)
+                WHEN team2 = #{teamName} AND status = 2 THEN CAST(team1_score AS SIGNED)
+                ELSE 0
+                END AS goals_against
+        FROM `match`
+        WHERE status = 2 AND (team1 = #{teamName} OR team2 = #{teamName})
+        ORDER BY match_date DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 获取球队对阵不同强度对手的调整统计 -->
+    <!-- 获取球队基础统计 - 最简版（确保可用） -->
+    <select id="getTeamStrengthAdjustedStats" resultType="java.util.HashMap">
+        SELECT
+            COUNT(*) AS total_matches,
+            SUM(CASE WHEN is_win = 1 THEN 1 ELSE 0 END) AS wins_vs_strong,
+            COUNT(*) AS matches_vs_strong,
+            0 AS wins_vs_medium,
+            0 AS matches_vs_medium,
+            0 AS wins_vs_weak,
+            0 AS matches_vs_weak
+        FROM (
+                 SELECT
+                     CASE
+                         WHEN (team1 = #{teamName} AND CAST(team1_score AS SIGNED) > CAST(team2_score AS SIGNED))
+                             OR (team2 = #{teamName} AND CAST(team2_score AS SIGNED) > CAST(team1_score AS SIGNED))
+                             THEN 1 ELSE 0
+                         END AS is_win
+                 FROM `match`
+                 WHERE status = 2 AND (team1 = #{teamName} OR team2 = #{teamName})
+             ) AS match_data
+    </select>
+
+</mapper>
